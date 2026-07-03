@@ -3,23 +3,264 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Web App Store</title>
+    <title>የኔ ሱቅ - Premium</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #1a1a1a; color: white; text-align: center; padding: 20px; }
-        .btn { background: #0088cc; color: white; border: none; padding: 15px 30px; font-size: 18px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 20px; }
+        :root {
+            --bg-color: #111418;
+            --surface-color: #1b1f24;
+            --accent-color: #0088cc;
+            --text-color: #ffffff;
+            --text-muted: #9aa0a6;
+            --price-color: #00e676;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 80px;
+        }
+        header {
+            background-color: var(--surface-color);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #2d333b;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+        }
+        header p {
+            margin: 5px 0 0 0;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .container {
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .product-card {
+            background-color: var(--surface-color);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #2d333b;
+        }
+        .product-img {
+            width: 100%;
+            height: 140px;
+            background-color: #2d333b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 35px;
+        }
+        .product-info {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+        .product-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0 0 5px 0;
+            height: 34px;
+            overflow: hidden;
+        }
+        .product-price {
+            color: var(--price-color);
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+        .counter-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #252b33;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #373e47;
+        }
+        .counter-btn button {
+            background: none;
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 35px;
+        }
+        .counter-btn button:active {
+            background-color: var(--accent-color);
+        }
+        .counter-btn span {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .add-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .cart-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--surface-color);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #2d333b;
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.3);
+            transform: translateY(100px);
+            transition: transform 0.3s ease;
+        }
+        .cart-footer.active {
+            transform: translateY(0);
+        }
+        .checkout-btn {
+            background-color: var(--price-color);
+            color: #111418;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
-    <h2>🛍 AliExpress / Amazon Ethiopia</h2>
-    <p>እንኳን ወደ ዌብ አፕ ሱቃችን በሰላም መጡ!</p>
-    <button class="btn" onclick="sendData()">👋 ሰላምታ ላክ (Test Bot)</button>
+
+    <header>
+        <h1 id="shop-title">የኔ ሱቅ</h1>
+        <p id="shop-subtitle">የሚወዱትን ዕቃ መርጠው ይዘዙ</p>
+    </header>
+
+    <div class="container" id="products-grid"></div>
+
+    <div class="cart-footer" id="cart-bar">
+        <div>
+            <span style="color: var(--text-muted); font-size: 12px;" id="total-label">Total Amount</span>
+            <div style="font-size: 18px; font-weight: bold; color: var(--price-color);" id="total-price">0 ETB</div>
+        </div>
+        <button class="checkout-btn" onclick="checkout()" id="checkout-txt">View Order</button>
+    </div>
 
     <script>
         let tg = window.Telegram.WebApp;
         tg.expand();
-        function sendData() {
-            tg.sendData(JSON.stringify([{name: "Test Product", price: 100}]));
+
+        let userLang = 'en'; 
+        if(tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            if(tg.initDataUnsafe.user.language_code === 'am') userLang = 'am';
+        }
+
+        const products = [
+            { id: 1, name: {en: "Premium Smart Watch Ultra", am: "ዘመናዊ ስማርት ሰዓት Ultra"}, price: 3500, emoji: "⌚" },
+            { id: 2, name: {en: "Wireless Noise Cancelling Headphones", am: "የገመድ አልባ ሄድፎን"}, price: 4200, emoji: "🎧" },
+            { id: 3, name: {en: "Luxury Men's Leather Wallet", am: "የወንዶች የቆዳ ቦርሳ"}, price: 1500, emoji: "💼" },
+            { id: 4, name: {en: "High-Speed Portable Power Bank", am: "ፖርታብል ፓወር ባንክ"}, price: 2800, emoji: "🔋" },
+            { id: 5, name: {en: "Premium Ergonomic Sunglasses", am: "ብራንድ የዓይን መነጽር"}, price: 1900, emoji: "🕶️" },
+            { id: 6, name: {en: "Minimalist Water Bottle 1L", am: "ዘመናዊ የውሃ መጠጫ ቴርሞስ"}, price: 1200, emoji: "🧪" }
+        ];
+
+        // የሱቁ ስም እዚህ ጋር ተቀይሯል
+        const uiText = {
+            en: { title: "👑 YENE SUQ", subtitle: "International Quality Products", total: "Total Amount", view: "Place Order", add: "Add to Cart" },
+            am: { title: "👑 የኔ ሱቅ", subtitle: "ዓለም አቀፍ ጥራት ያላቸው ዕቃዎች", total: "ጠቅላላ ድምር", view: "ትዕዛዝ አጠናቅ", add: "ወደ ጋሪ ጨምር" }
+        };
+
+        document.getElementById('shop-title').innerText = uiText[userLang].title;
+        document.getElementById('shop-subtitle').innerText = uiText[userLang].subtitle;
+        document.getElementById('total-label').innerText = uiText[userLang].total;
+        document.getElementById('checkout-txt').innerText = uiText[userLang].view;
+
+        let cart = {};
+
+        const grid = document.getElementById('products-grid');
+        products.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.innerHTML = `
+                <div class="product-img">${p.emoji}</div>
+                <div class="product-info">
+                    <div class="product-title">${p.name[userLang]}</div>
+                    <div class="product-price">${p.price} ETB</div>
+                    <div id="btn-container-${p.id}">
+                        <button class="add-btn" style="width:100%" onclick="updateCart(${p.id}, 1)">${uiText[userLang].add}</button>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        function updateCart(id, change) {
+            if (!cart[id]) cart[id] = 0;
+            cart[id] += change;
+
+            const container = document.getElementById(`btn-container-${id}`);
+            if (cart[id] <= 0) {
+                delete cart[id];
+                container.innerHTML = `<button class="add-btn" style="width:100%" onclick="updateCart(${id}, 1)">${uiText[userLang].add}</button>`;
+            } else {
+                container.innerHTML = `
+                    <div class="counter-btn">
+                        <button onclick="updateCart(${id}, -1)">-</button>
+                        <span>${cart[id]}</span>
+                        <button onclick="updateCart(${id}, 1)">+</button>
+                    </div>
+                `;
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            let hasItems = false;
+            
+            for (const id in cart) {
+                const product = products.find(p => p.id == id);
+                total += product.price * cart[id];
+                hasItems = true;
+            }
+
+            document.getElementById('total-price').innerText = total + " ETB";
+            const cartBar = document.getElementById('cart-bar');
+            if (hasItems) {
+                cartBar.classList.add('active');
+            } else {
+                cartBar.classList.remove('active');
+            }
+        }
+
+        function checkout() {
+            let orderData = [];
+            for (const id in cart) {
+                const product = products.find(p => p.id == id);
+                orderData.push({
+                    name: product.name[userLang],
+                    price: product.price * cart[id],
+                    quantity: cart[id]
+                });
+            }
+            tg.sendData(JSON.stringify(orderData));
             tg.close();
         }
     </script>
